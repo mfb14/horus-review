@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 260 170" width="260" height="170" role="img" aria-label="Eye of Horus">
+  <defs>
+    <linearGradient id="gold" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#F6D365"/>
+      <stop offset="1" stop-color="#C8921A"/>
+    </linearGradient>
+    <radialGradient id="lapis" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#3B82F6"/>
+      <stop offset="1" stop-color="#1E3A8A"/>
+    </radialGradient>
+  </defs>
+  <g fill="none" stroke="url(#gold)" stroke-linecap="round" stroke-linejoin="round">
+    <!-- brow -->
+    <path d="M34 46 Q128 4 226 34" stroke-width="12"/>
+    <!-- eye outline with the long outer stroke -->
+    <path d="M42 84 Q126 34 206 76 L240 76" stroke-width="9"/>
+    <path d="M42 84 Q126 118 206 76" stroke-width="9"/>
+    <!-- falcon cheek marking -->
+    <path d="M100 102 L92 150" stroke-width="9"/>
+    <!-- spiral tail -->
+    <path d="M146 104 Q156 142 186 148 Q212 151 212 130 Q211 114 194 117 Q184 120 188 131" stroke-width="8"/>
+  </g>
+  <circle cx="124" cy="78" r="19" fill="url(#lapis)" stroke="url(#gold)" stroke-width="4"/>
+  <circle cx="117" cy="71" r="5" fill="#E0F2FE" opacity="0.85"/>
+</svg>
