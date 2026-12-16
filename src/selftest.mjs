@@ -9,6 +9,7 @@ import { getAdapter } from './adapters/index.mjs';
 import { resolveBin, runCli } from './core/proc.mjs';
 import { collectTracked } from './core/collect.mjs';
 import { buildPrompt } from './core/prompt.mjs';
+import { loadRules } from './core/rules.mjs';
 import { parseReviewOutput } from './core/verdict.mjs';
 import { effectiveBinPath } from './core/config.mjs';
 
@@ -67,7 +68,13 @@ export async function runSelfTest({ backend, model, cfg, out = process.stdout })
     hashes[sample] = hashDir(dir);
     const changes = collectTracked(dir, cfg, { files: fs.readdirSync(dir) });
     const res = await adapter.review({
-      prompt: buildPrompt({ changes, language: cfg.language, intent: { userPrompt: 'Add small helper functions to calc.js.' } }),
+      prompt: buildPrompt({
+        changes,
+        language: cfg.language,
+        promptFile: cfg.promptFile,
+        extraRules: loadRules(process.cwd(), cfg),
+        intent: { userPrompt: 'Add small helper functions to calc.js.' },
+      }),
       cwd: dir,
       model: mdl,
       effort: cfg.reviewer.effort,

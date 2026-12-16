@@ -6,6 +6,7 @@ import { findEnabledProjectRoot, canonicalPath, projectKey } from './project.mjs
 import { collectTracked, collectGit } from './collect.mjs';
 import { loadState, updateState, clearTrackedEdits } from './store.mjs';
 import { buildPrompt } from './prompt.mjs';
+import { loadRules } from './rules.mjs';
 import { parseReviewOutput, formatReport } from './verdict.mjs';
 import { readEngramContext, getEngramDbMtime, saveUnresolved } from './engram.mjs';
 import { appendReviewLog } from './log.mjs';
@@ -99,9 +100,10 @@ export async function runReview(cwd, opts = {}) {
     }
   }
 
+  const extraRules = loadRules(changes.baseDir, cfg);
   const ask = (rid, engram) =>
     adapter.review({
-      prompt: buildPrompt({ changes, intent, engramContext: engram, language: cfg.language, followUp: Boolean(rid), promptFile: cfg.promptFile }),
+      prompt: buildPrompt({ changes, intent, engramContext: engram, language: cfg.language, followUp: Boolean(rid), promptFile: cfg.promptFile, extraRules }),
       cwd: changes.baseDir,
       model,
       effort: cfg.reviewer.effort,

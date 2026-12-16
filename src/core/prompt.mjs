@@ -14,18 +14,19 @@ export function schemaText() {
   return fs.readFileSync(SCHEMA_PATH, 'utf8').trim();
 }
 
-function instructions(promptFile) {
+/** The base instructions: the user's promptFile if readable, otherwise the built-in ones. */
+export function currentInstructions(promptFile, { warn = true } = {}) {
   if (promptFile) {
     try {
-      return fs.readFileSync(promptFile, 'utf8').trim();
+      return { source: promptFile, text: fs.readFileSync(promptFile, 'utf8').trim() };
     } catch {
-      process.stderr.write(`horus-review: promptFile ${promptFile} could not be read, using the default instructions\n`);
+      if (warn) process.stderr.write(`horus-review: promptFile ${promptFile} could not be read, using the default instructions\n`);
     }
   }
-  return DEFAULT_INSTRUCTIONS;
+  return { source: 'built-in', text: DEFAULT_INSTRUCTIONS };
 }
 
-export function buildPrompt({ changes, intent, engramContext = '', language = 'tr', followUp = false, promptFile = '' }) {
+export function buildPrompt({ changes, intent, engramContext = '', language = 'tr', followUp = false, promptFile = '', extraRules = [] }) {
   const blocks = [];
   if (followUp) {
     blocks.push(
@@ -33,7 +34,10 @@ export function buildPrompt({ changes, intent, engramContext = '', language = 't
       ''
     );
   }
-  blocks.push(instructions(promptFile), '');
+  blocks.push(currentInstructions(promptFile).text, '');
+  for (const r of extraRules) {
+    blocks.push(`--- ADDITIONAL REVIEW RULES (${r.scope}) ---`, r.text, '');
+  }
   blocks.push(
     'Respond ONLY with a single JSON object matching this JSON Schema. No prose before or after it:',
     schemaText(),

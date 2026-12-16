@@ -8,6 +8,9 @@ import { canonicalPath, normalizePath, findEnabledProjectRoot, projectKey } from
 import { loadState, updateState, clearTrackedEdits } from '../src/core/store.mjs';
 import { projectLogPath } from '../src/core/log.mjs';
 import { runReview } from '../src/core/review.mjs';
+import { loadRules, RULES_TEMPLATE, PROJECT_RULES_FILE, projectRulesRoot } from '../src/core/rules.mjs';
+import { currentInstructions } from '../src/core/prompt.mjs';
+import { DEFAULT_INSTRUCTIONS } from '../src/core/reviewer-instructions.mjs';
 
 const EXIT = { APPROVE: 0, CHANGES_REQUESTED: 1, UNKNOWN: 2, ERROR: 3 };
 
@@ -27,7 +30,10 @@ Kullanım:
   horus-review run [--files a,b] [--git] [--base REF] [--fresh] [--json] [--backend X] [--model M]
                                        Şimdi elle denetle (çıkış: 0 onay, 1 değişiklik istendi, 2 okunamadı, 3 hata)
   horus-review test [--backend X] [--model M]   Denetçinin çalıştığını sına (gerçek model çağrısı)
-  horus-review doctor                  Kurulumu kontrol et`,
+  horus-review doctor                  Kurulumu kontrol et
+  horus-review rules [show]            Denetçiye giden talimatı ve devredeki kural dosyalarını göster
+  horus-review rules init [--project | --full]
+                                       Kendi kural dosyanı oluştur (kişisel / proje / tüm talimat)`,
     enabled: (p) => `[OK] horus-review açıldı: ${p}\n     Projeye dosya eklenmedi. Yalnızca ajan kod değiştirdiğinde devreye girer.`,
     already: (p) => `[OK] Zaten açık: ${p}`,
     disabled: (p) => `[OK] horus-review kapatıldı: ${p}`,
@@ -59,7 +65,10 @@ Usage:
   horus-review run [--files a,b] [--git] [--base REF] [--fresh] [--json] [--backend X] [--model M]
                                        Review now (exit: 0 approve, 1 changes requested, 2 unparseable, 3 error)
   horus-review test [--backend X] [--model M]   Check the reviewer works (real model call)
-  horus-review doctor                  Check the installation`,
+  horus-review doctor                  Check the installation
+  horus-review rules [show]            Show the instructions the reviewer gets and the active rule files
+  horus-review rules init [--project | --full]
+                                       Create your own rules file (personal / project / full instructions)`,
     enabled: (p) => `[OK] horus-review enabled: ${p}\n     No files were added to the project. It only runs when the agent changes code.`,
     already: (p) => `[OK] Already enabled: ${p}`,
     disabled: (p) => `[OK] horus-review disabled: ${p}`,
@@ -242,6 +251,52 @@ async function main(argv) {
     case 'uninstall': {
       const { runUninstall } = await import('../src/install/uninstall.mjs');
       await runUninstall({ yes: Boolean(flags.yes), purge: Boolean(flags.purge) });
+      return 0;
+    }
+
+    case 'rules': {
+      const sub = (flags._[0] || 'show').toLowerCase();
+      if (sub === 'init') {
+        const writeOnce = (file, text) => {
+          if (fs.existsSync(file)) {
+            console.log(`[OK] already exists, left as is: ${file}`);
+            return false;
+          }
+          fs.mkdirSync(path.dirname(file), { recursive: true });
+          fs.writeFileSync(file, text, 'utf8');
+          console.log(`[OK] created: ${file}`);
+          return true;
+        };
+        if (flags.full) {
+          const file = PATHS.fullPrompt();
+          writeOnce(file, DEFAULT_INSTRUCTIONS + '\n');
+          updateUserConfig((raw) => ({ ...raw, promptFile: file }));
+          console.log('     This file now REPLACES the built-in instructions (config: promptFile). Edit it freely.');
+          console.log('     The JSON answer format, language, user intent and the changes are still added automatically.');
+          return 0;
+        }
+        if (flags.project) {
+          const root = projectRulesRoot(process.cwd(), cfg) || canonicalPath(process.cwd());
+          writeOnce(path.join(root, PROJECT_RULES_FILE), RULES_TEMPLATE);
+          console.log('     These rules are added for this project only; commit the file to share them with your team.');
+          return 0;
+        }
+        writeOnce(PATHS.rules(), RULES_TEMPLATE);
+        console.log('     These rules are added to every review, on top of the built-in instructions.');
+        return 0;
+      }
+      if (sub !== 'show') {
+        console.error(m.unknown(`rules ${sub}`));
+        return 1;
+      }
+      const effective = loadConfig(process.cwd());
+      const base = currentInstructions(effective.promptFile, { warn: false });
+      console.log(`=== Instructions (${base.source === 'built-in' ? 'built-in' : base.source}) ===\n${base.text}\n`);
+      const extra = loadRules(process.cwd(), effective);
+      if (!extra.length) {
+        console.log(`=== Additional rules: none ===\nAdd yours with: horus-review rules init   (or --project for ${PROJECT_RULES_FILE})`);
+      }
+      for (const r of extra) console.log(`=== Additional rules (${r.scope}): ${r.path} ===\n${r.text}\n`);
       return 0;
     }
 

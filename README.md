@@ -136,6 +136,8 @@ OK — agy is ready to review.
 
 It sends a sample with planted bugs (must be rejected), a clean sample (must be approved), and checks the reviewer did not touch a single file. That's it — go code. 🎉
 
+Want the reviewer to follow your team's rules? See [Shape the reviewer](#shape-the-reviewer).
+
 ## 🧠 Pick your reviewer
 
 Edit `~/.horus-review/config.json`:
@@ -180,12 +182,6 @@ Placeholders: `{model}`, `{schema}`, `{cwd}`, `{promptFile}`. The CLI must print
 </details>
 
 <details>
-<summary><b>Write your own review rules</b></summary>
-
-Point `"promptFile"` at a markdown file with your rules; it replaces the built-in instructions. The JSON contract, the language line, your request and the changes are still added automatically.
-</details>
-
-<details>
 <summary><b>Team settings per repository (<code>.horus-review.json</code>)</b></summary>
 
 Commit a `.horus-review.json` so everyone uses the same reviewer:
@@ -199,6 +195,62 @@ For safety it can only set `reviewer.backend` (built-in backends), `reviewer.mod
 
 One-off switch without editing anything: `HORUS_BACKEND=claude HORUS_MODEL=claude-sonnet-5-5`. Kill switch: `HORUS_DISABLE=1`.
 
+<a id="shape-the-reviewer"></a>
+
+## 🎛️ Shape the reviewer
+
+Out of the box the reviewer hunts for bugs, intent mismatches, security holes and broken project decisions — and ignores style. Teach it **your** rules in plain language.
+
+```
+  built-in instructions          what to look for, severities, read-only
++ ~/.horus-review/rules.md       your rules, for every project
++ <project>/.horus-review.rules.md   this project's rules (commit it for the team)
++ JSON contract · language · your request · Engram memory · the changes
+```
+
+**1. Add your own rules** — kept on top of the built-in instructions:
+
+```bash
+horus-review rules init              # ~/.horus-review/rules.md  → all your projects
+horus-review rules init --project    # ./.horus-review.rules.md  → this project only
+```
+
+Then write rules, one per line:
+
+```markdown
+# Review rules
+- Database queries must always use parameters, never string concatenation.
+- Never log personal data (phone numbers, national IDs, e-mail addresses).
+- Treat a missing test for new behaviour as "important".
+- Ignore files under generated/.
+```
+
+Comments (`<!-- … -->`) are ignored, so the template's examples cost nothing until you uncomment them.
+
+**2. Or take full control** — replace the built-in instructions entirely:
+
+```bash
+horus-review rules init --full       # exports them to ~/.horus-review/reviewer.md and sets "promptFile"
+```
+
+Edit that file however you like. The JSON answer format, the language, your request and the changes are still added automatically, so every reviewer keeps speaking the same contract.
+
+**3. See exactly what the reviewer gets:**
+
+```bash
+horus-review rules show              # effective instructions + every active rules file
+horus-review test                    # check the reviewer still rejects bugs and approves clean code
+```
+
+**4. Tune how strict it is:**
+
+| Setting | Effect |
+|---|---|
+| `blockOn` | which severities send the agent back — e.g. `["critical"]` for a gentle reviewer |
+| `maxRounds` | how many fix rounds before it gives up (and records the open findings in Engram) |
+| `reviewer.model`, `reviewer.effort` | a stronger model or more thinking for tougher reviews |
+| `language` | `en` or `tr` for the review text |
+
 ## 🧭 Commands
 
 | Command | What it does |
@@ -210,6 +262,8 @@ One-off switch without editing anything: `HORUS_BACKEND=claude HORUS_MODEL=claud
 | `horus-review doctor` | health check of the whole installation |
 | `horus-review run --git` | review uncommitted changes now |
 | `horus-review run --files a.js,b.js` | review specific files now |
+| `horus-review rules [show]` | the instructions the reviewer gets, plus your active rules files |
+| `horus-review rules init [--project \| --full]` | create your own rules file |
 | `horus-review logs` | latest reviews of this project |
 | `horus-review reset` | forget the reviewer session and round counter |
 | `horus-review uninstall [--purge]` | remove the hooks (`--purge` also deletes `~/.horus-review`) |

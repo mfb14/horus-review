@@ -22,6 +22,8 @@ export const PATHS = {
   state: () => path.join(horusHome(), 'state.json'),
   edits: () => path.join(horusHome(), 'edited-files.json'),
   logsDir: () => path.join(horusHome(), 'logs'),
+  rules: () => path.join(horusHome(), 'rules.md'),
+  fullPrompt: () => path.join(horusHome(), 'reviewer.md'),
 };
 
 export function isTruthyFlag(value) {
